@@ -1,0 +1,63 @@
+* Org Mode
+#+begin_src elisp
+  (use-package org
+    :ensure nil
+    :config (setq org-adapt-indentation t
+                  org-hide-leading-stars t
+                  org-hide-emphasis-markers t
+                  org-pretty-entities t
+                  org-ellipsis "  ·")
+    :init (setq org-directory (expand-file-name "~/org/"))) ;; Main directory
+
+  (add-hook 'org-mode-hook 'visual-line-mode)
+#+end_src
+** Org Modern: Styling
+#+begin_src elisp
+  (use-package org-modern
+    :config
+    (setq
+     org-auto-align-tags t
+     org-tags-column 0
+     org-fold-catch-invisible-edits 'show-and-error
+     org-special-ctrl-a/e t
+     org-insert-heading-respect-content t
+
+     ;; Don't style the following
+     org-modern-tag nil
+     org-modern-priority nil
+     org-modern-todo nil
+     org-modern-table nil
+
+     ;; Agenda styling
+     org-agenda-tags-column 0
+     org-agenda-block-separator ?─
+     org-agenda-time-grid
+     '((daily today require-timed)
+       (800 1000 1200 1400 1600 1800 2000)
+       " ┄┄┄┄┄ " "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄")
+     org-agenda-current-time-string
+     "⭠ now ─────────────────────────────────────────────────")
+    (global-org-modern-mode))
+
+  (add-hook 'org-mode-hook 'olivetti-mode)
+#+end_src
+** Org Roam: Knowledge Layer
+#+begin_src elisp
+  (use-package org-roam :init
+    (setq org-roam-directory (expand-file-name "roam/" org-directory)
+          org-roam-db-location (expand-file-name "roam/org-roam.db" org-directory)
+          ;; Usar completion en todas partes
+          org-roam-completion-everywhere t
+          ;; Basic capture template for nodes
+          org-roam-capture-templates
+          '(("d" "default" plain "%?"
+             :if-new (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
+                                "#+title: ${title}\n#+date: %U\n#+filetags:\n\n")
+             :unnarrowed t)))
+    :config (org-roam-db-autosync-mode)
+    :bind
+    (("C-c r f" . org-roam-node-find)
+     ("C-c r i" . org-roam-node-insert)
+     ("C-c r b" . org-roam-buffer-toggle)
+     ("C-c r d" . org-roam-dailies-capture-today)))
+#+end_src

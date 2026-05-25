@@ -1,0 +1,69 @@
+* Core
+Package manager, startup behavior, paths
+
+** UI Elements
+#+begin_src elisp
+  (menu-bar-mode 0)
+  (tool-bar-mode 0)
+  (tooltip-mode 0)
+  (scroll-bar-mode 0)
+#+end_src
+
+** Quality Life
+  #+begin_src elisp
+  (setq
+   visible-bell t ;; Replace the alert sound with a flash
+   inhibit-startup-message t  ;; No enseñar mensajes de inicio
+   scroll-conservatively 101  ;; Mejorar scrolling
+   make-backup-files nil auto-save-default nil) ;; No crear backup files
+
+  ;; y/n en vez de yes/no.
+  (fset 'yes-or-no-p 'y-or-n-p)
+
+  ;; Actualizar automáticamente los búferes cuando archivos cambian en el disco.
+  (global-auto-revert-mode 1)
+#+end_src
+
+** Package Management
+#+begin_src elisp
+  (require 'package)
+  (setq package-archives
+        '(("melpa" . "https://melpa.org/packages/")
+          ("gnu"   . "https://elpa.gnu.org/packages/")))
+  (package-initialize)
+  (unless package-archive-contents
+    (package-refresh-contents))
+
+  (unless (package-installed-p 'use-package)
+    (package-install 'use-package))
+  (require 'use-package)
+  (setq use-package-always-ensure t)
+#+end_src
+
+** Hacks
+*** Hide dumb magit & transient warning in org-roam-node-find
+   #+begin_src elisp
+(setq warning-suppress-log-types '((transient)(magit)))
+#+end_src
+*** WSLg (Windows)
+#+begin_src elisp
+  ;; WSL Clipboard Integration
+  (setq select-enable-clipboard t
+	select-enable-primary t)
+  ;; wl-clipboard (WSLg)
+  (when (executable-find "wl-copy")
+    (setq interprogram-cut-function
+    (lambda (text &optional push)
+      (let ((process-connection-type nil))
+	(let ((proc (start-process "wl-copy" "*Messages" "wl-copy" "-f" "-n")))
+	(process-send-string proc text)
+	(process-send-eof proc)))))
+
+    (setq interprogram-paste-function
+    (lambda()
+      (when (getenv "WAYLAND_DISPLAY")
+	(shell-command-to-string "wl-paste -n | tr -d '\r'")))))
+
+  ;; Fullscreen
+  (add-to-list 'default-frame-alist '(fullscreen . fullboth))
+#+end_src
