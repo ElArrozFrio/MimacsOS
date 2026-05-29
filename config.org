@@ -1,0 +1,511 @@
+#+TITLE: Zettmacs
+#+AUTHOR: Dale Walter
+#+DESCRIPTION: My emacs setup that utilize the Zettelkasten way to its workflow (agenda + org-roam).
+
+* UI
+** Disable UI Elements
+#+begin_src elisp
+  (menu-bar-mode 0)
+  (tool-bar-mode 0)
+  (tooltip-mode 0)
+  (scroll-bar-mode 0)
+  (blink-cursor-mode 0)
+  ;; (setq-default mode-line-format nil) ;; Disable modeline
+#+end_src
+** Theme
+#+begin_src elisp
+  (use-package kaolin-themes :ensure t
+  	:config (load-theme 'kaolin-aurora t))
+#+end_src
+** Custom Faces
+#+begin_src elisp
+  (when (member "FiraCode Nerd Font" (font-family-list))
+    (set-face-attribute 'default nil :font "FiraCode Nerd Font" :height 108)
+    (set-face-attribute 'fixed-pitch nil :family "FiraCode Nerd Font"))
+
+  (when (member "Ubuntu Sans" (font-family-list))
+    (set-face-attribute 'variable-pitch nil :family "Ubuntu Sans" :height 1.18))
+#+end_src
+
+* Quality Life
+** Base
+#+begin_src elisp
+  (setq
+   ring-bell-function 'ignore
+   inhibit-startup-message t  ;; No enseñar mensajes de inic
+   scroll-conservatively 101  ;; Mejorar scrolling
+   make-backup-files nil auto-save-default nil) ;; No crear backup files
+
+  (fset 'yes-or-no-p 'y-or-n-p)  ;; y/n en vez de yes/no.
+
+  ;; Actualizar automáticamente los búferes cuando archivos cambian en el disco.
+  (global-auto-revert-mode 1)
+
+  (prefer-coding-system 'utf-8)
+#+end_src
+
+** Editing
+#+begin_src elisp
+  (electric-pair-mode 1) ;; Auto pair brackets/quotes
+  ;;  (electric-indent-mode 1)  ;; Electric indentation (auto indent cuando se pulsa ENTER)
+
+  ;; Highlight matching parentheses y la línea actual
+  (show-paren-mode 1) (global-hl-line-mode 1)
+
+  ;; Mostrar los números de las línea y columna
+  (column-number-mode 1)
+  (add-hook 'prog-mode-hook 'display-line-numbers-mode)
+
+  (setq-default
+   tab-width 2 ;; 2 Spaces
+   show-trailing-whitespace t) ;; Mostrar trailing whitespace
+  ;; Eliminar trailing whitespace al guardar
+  (add-hook 'before-save-hook 'delete-trailing-whitespace)
+
+  ;;  (use-package rainbow-delimiters :ensure t
+  ;;  	:hook (prog-mode . rainbow-delimiters-mode))
+#+end_src
+*** Prettify Symbols
+#+begin_src elisp
+  ;; (setq prettify-symbols-alist'(("lambda"	"λ"))
+#+end_src
+
+** Completion UI
+#+begin_src elisp
+  (fido-mode 1) ;; FIDO(Fake IDO). Modern ido + icomplete
+  (fido-vertical-mode 1)
+
+  ;; Might remove, just in case these keys annoys me.
+  ;; (define-key icomplete-fido-mode-map (kbd "C-s") nil)
+  ;; (define-key icomplete-fido-mode-map (kbd "C-r") nil)
+  ;; Navigate more naturally
+  (define-key icomplete-fido-mode-map (kbd "C-n")
+              #'icomplete-forward-completions)
+  (define-key icomplete-fido-mode-map (kbd "C-p")
+  						#'icomplete-backward-completions)
+
+  ;; Helpful minibuffer annotations for candidates.
+  (use-package marginalia :init (marginalia-mode 1))
+
+  ;; Actions Rooted in Keymaps
+  (use-package embark :ensure t
+  	:bind (("C-;" . embark-dwim) ("C-h B" . embark-bindings)))
+#+end_src
+
+* Keymaps
+** Helper Functions
+#+begin_src elisp
+  (defun my/write-or-save()
+  	"Write scratch buffer into FILENAME or save the current buffer in visited file"
+    (interactive)
+    (if (and (buffer-file-name) (not (string-equal (buffer-name) "*scratch*")))
+        (save-buffer)
+      (let ((file-name (read-file-name "Write file: ")))
+        (write-region (point-min) (point-max) file-name)
+        (set-visited-file-name file-name)
+        (set-buffer-modified-p nil))))
+  (defun my/delete-char-or-region()
+  	"Delete the following N character or delete the active region"
+    (interactive)
+    (if (region-active-p)
+        (progn (meow-save) (delete-active-region))
+      (meow-delete)))
+#+end_src
+
+** Meow Modal
+*** Main
+#+begin_src elisp
+  ;; Disable annoying keys
+  (global-unset-key (kbd "C-w")) ;; Kill region
+  (global-unset-key (kbd "M-k")) ;; Kill sentence
+
+  (use-package meow
+  	:config (meow-global-mode 1)
+  	:custom
+    (meow-cheatsheet-layout)
+    (meow-cheatsheet-layout-qwerty)
+    (meow-expand-hint-remove-delay 0)
+  	;; For emacsclient frame
+  	:hook (after-make-frame-functions . (lambda (_frame) meow-global-mode 1)))
+#+end_src
+*** Motion Keys
+#+begin_src elisp
+  (meow-define-keys
+   'motion
+   '("j" . meow-next)
+   '("k" . meow-prev)
+   '("ge" . end-of-buffer)
+   '("gg" . beginning-of-buffer)
+
+   '("<escape>" . ignore)
+   ;; Mover entre ventanas
+   '("C-k" . windmove-up)
+   '("C-h" . windmove-left)
+   '("C-j" . windmove-down)
+   '("C-l" . windmove-right))
+#+end_src
+*** Normal Keys
+#+begin_src elisp
+  (meow-define-keys
+   'normal
+   '("0" . meow-expand-0)
+   '("9" . meow-expand-9)
+   '("8" . meow-expand-8)
+   '("7" . meow-expand-7)
+   '("6" . meow-expand-6)
+   '("5" . meow-expand-5)
+   '("4" . meow-expand-4)
+   '("3" . meow-expand-3)
+   '("2" . meow-expand-2)
+   '("1" . meow-expand-1)
+   '(";" . meow-reverse)
+
+   ;; Cambiar posición por línea
+   '("/" . meow-visit)
+   '(":" . meow-goto-line)
+   '("ge" . end-of-buffer)
+   '("gg" . beginning-of-buffer)
+   '("%" . meow-query-replace)
+   '("&" . meow-query-replace-regexp)
+
+   ;; Mover entre palabras/symbolos
+   '("h" . meow-left) '("l" . meow-right)
+   '("j" . meow-next) '("k" . meow-prev)
+
+   ;; Marcar / Selectar
+   '("m" . meow-mark-word) '("M" . meow-mark-symbol)
+
+   ;; Mover + Selectar
+   '("b" . meow-back-word) '("B" . meow-back-symbol)
+   '("w" . meow-next-word) '("W" . meow-next-symbol)
+   '("H" . meow-left-expand) '("L" . meow-right-expand)
+
+   ;; Selectar líneas
+   '("J" . meow-next-expand)
+   '("K" . meow-prev-expand)
+   '("x" . meow-line) '("t" . meow-till)
+   '("}" . meow-to-block) '("G" . meow-grab)
+   '("<" . meow-beginning-of-thing) '(">" . meow-end-of-thing)
+
+   ;; Cambiar al Insert Mode
+   '("c" . meow-change)
+   '("a" . meow-append) '("i" . meow-insert)
+   '("A" . (lambda() (interactive) (end-of-line) (meow-insert)))
+   '("I" . (lambda() (interactive) (beginning-of-line) (meow-insert)))
+   '("o" . meow-open-below) '("O" . meow-open-above)
+
+   '("u" . undo) '("U" . undo-redo)
+
+   ;; Copiar
+   '("y" . meow-save) '("Y" . meow-save-append)
+   ;; Pegar o Yank
+   '("p" . meow-yank) '("P" . meow-yank-pop)
+   '("r" . meow-replace)
+
+   ;; Eliminar
+   '("d" . my/delete-char-or-region)
+   '("D" . meow-kill-whole-line) ;; La línea entera.
+   ;; El espacio y entre las dos líneas y juntarlas.
+
+   ;; TODO: '("C-d" . (lambda() (interactive) (meow-join) (delete-active-region)))
+
+   ;; Wrap region ;; NOTE: No se funciona
+   ;; '("(" . meow-wrap-round)
+   ;; '("{" . meow-wrap-curly)
+   ;; '("[" . meow-wrap-square)
+   ;; '("\"" . meow-wrap-string)
+
+   ;; Mover entre ventanas
+   '("C-k" . windmove-up)
+   '("C-h" . windmove-left)
+   '("C-j" . windmove-down)
+   '("C-l" . windmove-right)
+
+   '("q" . meow-minibuffer-quit))
+#+end_src
+*** Insert Keys
+#+begin_src elisp
+  (meow-define-keys
+   'insert
+   ;; Salir de INSERT MODE por typing jk fast
+   '("j" . (lambda()
+  	   (interactive)
+  	   (let ((event (read-event nil nil 0.2)))
+  	     (if (equal event ?k) (meow-insert-exit)
+  	       (progn (insert "j") (when event (push event unread-command-events))))))))
+#+end_src
+
+*** Leader Keymap
+#+begin_src elisp
+  (meow-leader-define-key
+   '("." . meow-last-buffer)
+
+   ;; Archivos/Búferes/Proyectos
+   '("B" . ibuffer)
+   '("f" . find-file)
+   '("w" . my/write-or-save)
+   '("n" . scratch-buffer)
+   '("b" . switch-to-buffer)
+   '("SPC" . project-find-file)
+
+   ;; Modos para Matar
+   '("k" . (lambda()(interactive)(kill-buffer(current-buffer))))
+   '("K" . kill-buffer-and-window)
+   '("d" . delete-window)        ;; cerrar split actual
+   '("Q" . kill-emacs)
+
+   ;; Divisiones de ventanas
+   '("v" . split-window-right)   ;; vertical split
+   '("h" . split-window-below)   ;; horizontal split
+   '("D" . delete-other-windows) ;; maximize actual
+   '("o" . other-window)         ;; cycle windows
+
+   ;; Org
+   '("R" . org-refile)
+
+   '("/" . comment-dwim)
+
+   ;; Evaluate
+   '("ed" . eval-defun)
+   '("eb" . eval-buffer)
+   '("er" . eval-region)
+
+   ;; Ayuda / Código
+   '("?" . meow-cheatsheet))
+#+end_src
+
+* Org Mode
+** Base
+#+begin_src elisp
+  (setq org-directory (expand-file-name "~/org/")) ;; Directory Principal
+
+  (use-package org-superstar :after org :ensure t
+  	:hook (org-mode . org-superstar-mode)
+  	:custom
+  	(org-superstar-leading-bullet " ")
+  	(org-superstar-special-todo-items t) ;; Makes TODO header bullets into boxes
+    (org-superstar-headline-bullets-list '("◉" "○" "⚬" "◈" "◇")))
+
+  (add-hook 'org-mode-hook 'visual-line-mode)
+  (use-package olivetti :after org :ensure t :commands (olivetti-mode))
+
+  (use-package org-appear :after org :ensure t
+  	:hook (org-mode . org-appear-mode)
+  	:custom
+  	(org-hide-emphasis-markers t)  ; Must be activated for org-appear to work
+    (org-appear-autoemphasis t)    ; Show bold, italics, verbatim, etc.
+    (org-appear-autolinks t)       ; Show links
+    (org-appear-autosubmarkers t)) ; Show sub- and superscripts
+#+end_src
+** Font
+#+begin_src elisp
+  ;; Hacer el titulo de documento más grande.
+  (set-face-attribute 'org-document-title nil :font "Ubuntu Sans" :weight 'bold :height 1.6)
+
+  ;; Resize Org headings
+  (dolist (face '((org-level-1 . 1.35)
+  								(org-level-2 . 1.25)
+  								(org-level-3 . 1.2)
+  								(org-level-4 . 1.1)
+  								(org-level-5 . 1.1)
+  								(org-level-6 . 1.1)
+  								(org-level-7 . 1.1)
+  								(org-level-8 . 1.1)))
+    (set-face-attribute (car face) nil :font "Ubuntu Sans" :weight 'bold :height (cdr face)))
+
+  ;; Evitar issues de espacios de líneas
+  (require 'org-indent)
+  (set-face-attribute 'org-indent nil          :inherit '(org-hide fixed-pitch))
+  ;; Asegurar que algunos partes siempre usan fixed-pitch aunque variable-pitch-mode is on.
+  (set-face-attribute 'org-block nil           :foreground nil :inherit 'fixed-pitch :height 0.9)
+  (set-face-attribute 'org-code nil            :inherit '(shadow fixed-pitch) :height 0.9)
+  (set-face-attribute 'org-indent nil          :inherit '(org-hide fixed-pitch) :height 0.9)
+  (set-face-attribute 'org-verbatim nil        :inherit '(shadow fixed-pitch) :height 0.9)
+  (set-face-attribute 'org-special-keyword nil :inherit '(font-lock-comment-face fixed-pitch))
+  (set-face-attribute 'org-meta-line nil       :inherit '(font-lock-comment-face fixed-pitch))
+  (set-face-attribute 'org-checkbox nil        :inherit 'fixed-pitch)
+#+end_src
+
+** Org Agenda: Operator
+#+begin_src elisp
+  (setq org-agenda-files
+        (list
+         (expand-file-name "agenda/notes.org" org-directory)
+         (expand-file-name "agenda/inbox.org" org-directory)
+         (expand-file-name "agenda/tasks.org" org-directory)
+         (expand-file-name "agenda/projects.org" org-directory)
+         (expand-file-name "journal.org" org-directory)
+         (expand-file-name "roam/" org-directory))
+        ;; Default Notes File
+        org-default-notes-files (expand-file-name "agenda/inbox.org" org-directory)
+        ;; States
+        org-todo-keywords '((sequence "Todo" "Next" "Wait" "Done" "Cancelled"))
+        ;; Priority System
+        org-highest-priority ?A
+        org-default-priority ?B
+        org-lowest-priority ?C
+        ;; Capture System
+        org-capture-templates
+        '(("i" "Inbox" entry (file ,(expand-file-name "agenda/inbox.org" org-directory)) "* TODO %?\n U\n" :empty-lines 1)
+  				("n" "Note" entry (file ,(expand-file-name "agenda/notes.org" org-directory)) "* %? :note:\n %U\n" :empty-lines 1)
+  				("j" "Journal" entry (file+olp+datetree ,(expand-file-name "journal.org" org-directory)) "* %U\n%?\n" :empty-lines 1)
+  				("t" "Task" entry (file ,(expand-file-name "agenda/tasks.org" org-directory)) "* NEXT %?\n %U\n" :empty-lines 1)
+  				("d" "Draft" entry (file ,(expand-file-name "agenda/tasks.org" org-directory)) "* NEXT Draft: %? :writing:draft:\n %U\n" :empty-lines 1))
+        ;; Refile: Routing
+        org-refile-targets
+        `((,(expand-file-name "agenda/notes.org" org-directory))
+  				(,(expand-file-name "agenda/tasks.org" org-directory) :maxlevel . 2)
+  				(,(expand-file-name "agenda/projects.org" org-directory) :maxlevel . 3)))
+#+end_src
+** Capture
+#+begin_src elisp
+  (use-package org-capture :after org
+  	:bind ("C-c c" . org-capture)
+  	:init
+  	(when (file-directory-p org-directory)
+  		(setq org-capture-templates
+  					`(
+  						("n" "Note"                     ;; Note Dump
+  						 entry (file ,(expand-file-name "agenda/notes.org" org-directory)) "* %? :note:\n  %U\n" :empty-lines 1)
+  						("j" "Journal"                  ;; Journal entry (daily log)
+  						 entry (file+olp+datetree ,(expand-file-name "journal.org" org-directory)) "* %U\n%?\n" :empty-lines 1)
+  						("t" "Task → Inbox"             ;; Quick dump (uncertain)
+  						 entry (file ,(expand-file-name "agenda/inbox.org" org-directory)) "* TODO %?\n  %U\n" :empty-lines 1)
+  						("T" "Task(direct) → Tasks"     ;; Direct task (certain)
+  						 entry (file ,(expand-file-name "agenda/tasks.org" org-directory)) "* NEXT %?\n  %U\n" :empty-lines 1)
+  						;; ("p" "Project → Projects"       ;; Project injection
+  						;;  entry (file ,(expand-file-name "agenda/projects.org" org-directory)) "* TODO %? :project:\n  %U\n" :empty-lines 1)
+  						("i" "Writing Idea (seed)"     ;; Writing Idea
+  						 entry (file ,(expand-file-name "agenda/inbox.org" org-directory)) "* TODO %? :writing:idea:\n  %U\n" :empty-lines 1)
+  						("D" "Writing Draft (direct)" ;; Writing Draft
+  						 entry (file ,(expand-file-name "agenda/tasks.org" org-directory)) "* NEXT Draft: %? :writing:draft:@pc:\n  %U\n" :empty-lines 1)))))
+ #+end_src
+** Org Roam: Knowledge Layer
+#+begin_src elisp
+  (use-package org-roam :init
+    (setq org-roam-directory (expand-file-name "roam/" org-directory)
+  				org-roam-db-location (expand-file-name "roam/org-roam.db" org-directory)
+  				;; Usar completion en todas partes
+  				org-roam-completion-everywhere t
+  				;; Basic capture template for nodes
+  				org-roam-capture-templates
+  				'(("d" "default" plain "%?"
+  					 :if-new (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
+                                "#+title: ${title}\n#+date: %U\n#+filetags:\n\n")
+  					 :unnarrowed t)))
+    :config (org-roam-db-autosync-mode)
+    :bind
+    (("C-c r f" . org-roam-node-find)
+     ("C-c r i" . org-roam-node-insert)
+     ("C-c r b" . org-roam-buffer-toggle)
+     ("C-c r d" . org-roam-dailies-capture-today)))
+#+end_src
+
+
+* Tools
+** Project
+** Git
+#+begin_src elisp
+  (use-package magit :ensure t
+    :custom
+    ;; Fullframe
+    (magit-display-buffer-function #'magit-display-buffer-fullframe-status-v1))
+
+  ;; Magit is often faster when vc is disabled for Git, as recommended by the Magit Manual.
+  (setq vc-handled-backends (delq 'Git vc-handled-backends))
+#+end_src
+
+** EShell
+#+begin_src elisp
+  (use-package eshell :commands eshell
+  	:custom (eshell-destroy-buffer-when-process-dies t))
+
+  ;; Abrir abajo
+  (add-to-list
+   'display-buffer-alist
+   '("\\*eshell\\*"
+     (display-buffer-in-side-window)
+     (side . bottom)
+     (window-height . 0.25)
+     (window-parameters . ((no-delete-other-windows . t)))))
+#+end_src
+
+
+* Programming
+** C/C++
+#+begin_src elisp
+#+end_src
+** Web
+#+begin_src elisp
+  (use-package web-mode :ensure t)
+  (use-package yaml-mode :ensure t)
+  (use-package css-mode :custom (css-indent-offset))
+#+end_src
+** Language Server
+#+begin_src elisp
+  (use-package eglot :ensure t)
+#+end_src
+** Treesit
+#+begin_src elisp
+  (use-package treesit :ensure nil
+  	:init
+  	(setq treesit-language-source-alist
+  				'((bash "https://github.com/tree-sitter/tree-sitter-bash")
+  					(css "https://github.com/tree-sitter/tree-sitter-css")
+  					(elisp "https://github.com/Wilfred/tree-sitter-elisp")
+  					(go "https://github.com/tree-sitter/tree-sitter-go")
+  					(gomod "https://github.com/camdencheek/tree-sitter-go-mod")
+  					(html "https://github.com/tree-sitter/tree-sitter-html")
+  					(javascript "https://github.com/tree-sitter/tree-sitter-javascript" "master" "src")
+  					(dockerfile "https://github.com/camdencheek/tree-sitter-dockerfile")
+  					(json "https://github.com/tree-sitter/tree-sitter-json")
+  					(make "https://github.com/alemuller/tree-sitter-make")
+  					(python "https://github.com/tree-sitter/tree-sitter-python")
+  					(tsx "https://github.com/tree-sitter/tree-sitter-typescript" "master" "tsx/src")
+  					(typescript "https://github.com/tree-sitter/tree-sitter-typescript"	"master" "typescript/src")
+  					(yaml "https://github.com/ikatyang/tree-sitter-yaml")
+  					(typst "https://github.com/uben0/tree-sitter-typst")
+  					(rust "https://github.com/tree-sitter/tree-sitter-rust")
+  					(zig "https://github.com/tree-sitter-grammars/tree-sitter-zig")
+  					(cpp "https://github.com/tree-sitter/tree-sitter-cpp"))))
+#+end_src
+
+* Window / Tab / Buffer Management
+#+begin_src elisp
+  ;;     (use-package perspective :ensure t)			;
+  ;;     (setq
+  ;;      tab-bar-separator " "
+  ;;      tab-bar-new-button-show nil
+  ;;      tab-bar-close-button-show nil
+  ;;      tab-bar-new-tab-choice "*scratch*"
+  ;;      tab-bar-select-tab-modifiers '(meta))
+#+end_src
+
+* Extra
+** Weird Fixes and Hacks
+#+begin_src elisp
+  ;; Shut the dumb magit & transient warning when running org-roam-node-find.
+  (setq warning-suppress-log-types '((transient)(magit)))
+#+end_src
+** WSLg (Windows)
+#+begin_src elisp
+  ;; WSL Clipboard Integration
+  (setq select-enable-clipboard t
+        select-enable-primary t)
+  ;; wl-clipboard (WSLg)
+  (when (executable-find "wl-copy")
+    (setq interprogram-cut-function
+  	(lambda (text &optional push)
+  	  (let ((process-connection-type nil))
+  	    (let ((proc (start-process "wl-copy" "*Messages" "wl-copy" "-f" "-n")))
+  	      (process-send-string proc text)
+  	      (process-send-eof proc)))))
+
+    (setq interprogram-paste-function
+  	(lambda()
+  	  (when (getenv "WAYLAND_DISPLAY")
+  	    (shell-command-to-string "wl-paste -n | tr -d '\r'")))))
+
+  ;; Fullscreen
+  (add-to-list 'default-frame-alist '(fullscreen . fullboth))
+#+end_src
