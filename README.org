@@ -1,0 +1,71 @@
+#+title: Zettmacs Documentation
+
+#+begin_src text
+  ______
+ |___  /
+    / / _ __ ___   __ _  ___ ___
+   / / | '_ ` _ \ / _` |/ __/ __|
+  / /__| | | | | | (_| | (__\__ \
+ /_____|_| |_| |_|\__,_|\___|___/
+#+end_src
+
+My personal Emacs setup with unique, smart and innovative keybindings with [[https://github.com/meow-edit/meow][Meow Modal Editing Mode]]. This also utilize the *Zettelkasten* workflow (agenda + org-roam). This setup can be installed in different ways:
+
+* Installation Methods
+** Nix
+Nix installation requires *ZERO* prerequesites other than *nix*. This gives you the exact versions/revisions of the packages I use in this configuration.
+It can also coexist with your current Emacs configuration since this is a separate *standalone* application. Basically you can have both =emacs= and =zmacs= with zero conflict. Making this the safest, most stable and complete way to test, install, update, and uninstall.
+
+*Nix Run*
+If you simply just want to try it out without installing it in to your system, just run =nix run github:elarrozfrio/nix#zmacs=
+
+*Nix Profile*
+ This allows you to have your own Emacs config along with =Zmacs=. Zero prerequesites needed. To install just =nix profile install github:elarrozfrio/nix#zmacs=
+
+*** Commands to know
+
+** Manual
+I don't recommend new users to manually setup this configuration. It can be risky when it comes compatibility and stability of packages. Just remember to check/evalute =emacs-version= since I specifically use version =30.2=. Just make sure you have enough experience in configuring emacs to use this setup.
+
+*** Prerequesites
+- *Emacs* >= 30.2
+- *Git* (obviously)
+**** Optional (but remove the configuration)
+- *clangd*: C/C++
+
+*** Installation
+
+*Clone Configuration*
+Straight forward, clone this repo and put it in your emacs configuration directory, which by default is =/home/<user>/.emacs.d= or =/.config/emacs=.
+Then just run =emacs=.
+
+*Org Configuration*
+Just make sure to have this code =(org-babel-load-file (expand-file-name "~/.config/emacs/config.org"))= in your =init.el= and just copy this entire file at the same directory. The only advantage is you can always read this file.
+
+* Philosophy
+
+* Contents
+** Window Management
+  ____________________________________
+ |                        |           |
+ |                        | right:    |
+ |     Main Window Area   | - Help    |
+ |        (Editing)       | - Outline |
+ |                        | - Magit   |
+ |________________________|___________|
+ |       bottom: REPLs, shells        |
+ |____________________________________|
+ |              Echo Area             |
+ |____________________________________|
+
+*** Side Window
+*** Bottom Window(Popper)
+
+* Packages
+
+* Acknowledgements
+- *Layout Design*: [[https://github.com/rougier/nano-emacs][Nano Emacs]] by [[https://github.com/rougier][Nicolas Rougier]]
+  * *buffer-box*: Box outline around buffers
+- *Keybindings*
+  * Meow: I <3 Bacon Steak(Beacon State)
+  * Flash:
