@@ -115,9 +115,9 @@
 (require 'z-faces)
 (require 'z-bindings)
 (require 'z-minibuffer)
-;; (require 'z-org)
+(require 'z-org)
 
 ;; UI
-;; (require 'z-layout)
+(require 'z-layout)
 ;; (require 'z-modeline)
 ;; (require 'z-box)

@@ -403,6 +403,7 @@
  '("on" . org-next-item)
  '("op" . org-link-preview) ;; image
  '("ooo" . org-open-at-point)
+ '("oih" . org-insert-link)
  '("oii" . org-id-get-create)
  '("oih" . org-insert-heading)
  '("oib" . org-insert-block-template)

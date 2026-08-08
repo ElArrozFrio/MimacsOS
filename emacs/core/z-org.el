@@ -29,27 +29,20 @@
       org-image-max-width 'window
       org-download-image-org-width 360
       org-startup-with-inline-images t
-      org-download-image-dir (expand-file-name
-                              "images/" org-directory))
+      org-download-image-dir (expand-file-name "images/" org-directory))
 (add-hook 'org-mode-hook 'org-download-enable)
 
 ;; --- Agenda: Operating System --- ;;
 ;; Directories
 (setq org-agenda-window-setup 'current-window
       org-agenda-restore-windows-after-quit t
-      org-default-notes-file (expand-file-name
-                              "agenda/inbox.org" org-directory)
+      org-default-notes-file (expand-file-name "agenda/inbox.org" org-directory)
       org-agenda-files (list
-                        (expand-file-name
-                         "agenda/notes.org" org-directory)
-                        (expand-file-name
-                         "agenda/inbox.org" org-directory)
-                        (expand-file-name
-                         "agenda/tasks.org" org-directory)
-                        (expand-file-name
-                         "agenda/projects.org" org-directory)
-                        (expand-file-name
-                         "journal.org" org-directory)))
+                        (expand-file-name "agenda/notes.org" org-directory)
+                        (expand-file-name "agenda/inbox.org" org-directory)
+                        (expand-file-name "agenda/tasks.org" org-directory)
+                        (expand-file-name "agenda/projects.org" org-directory)
+                        (expand-file-name "journal.org" org-directory)))
 ;; States
 (setq org-todo-keywords '((sequence "TODO(t)" "NEXT(n)" "WAIT(w@)" "|" "DONE(d!)" "CANCELLED(c@)")))
 
@@ -74,14 +67,9 @@
 
 ;; Refile Targets
 (setq org-refile-targets
-      `((,(expand-file-name
-           "agenda/notes.org" org-directory))
-        (,(expand-file-name
-           "agenda/tasks.org" org-directory)
-         :maxlevel . 2)
-        (,(expand-file-name
-           "agenda/projects.org" org-directory)
-         :maxlevel . 3)))
+      `((,(expand-file-name "agenda/notes.org" org-directory))
+        (,(expand-file-name "agenda/tasks.org" org-directory) :maxlevel . 2)
+        (,(expand-file-name "agenda/projects.org" org-directory) :maxlevel . 3)))
 
 ;; --- Graph Knowledge Layer --- ;;
 (setq org-roam-completion-everywhere t
